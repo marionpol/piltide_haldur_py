@@ -13,8 +13,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 from PIL import Image, ImageTk
 
-from haldur import PILDI_LOPUD, tootle_kaust
-
+from haldur import PILDI_LOPUD, PildiTootleja, tootle_kaust
 try:
     ctypes.windll.shcore.SetProcessDpiAwareness(1)
 except Exception:
@@ -44,6 +43,9 @@ class PildihaldurGUI:
 
         self._seadista_stiilid()
         self._loo_kasutajaliides()
+        self.vesimark_var.trace_add(
+            "write", lambda *_: self._kuva_praegune_pilt()
+        )
 
     def _seadista_stiilid(self):
         stiil = ttk.Style()
@@ -388,9 +390,12 @@ class PildihaldurGUI:
         try:
             pilt = Image.open(tee)
             orig_laius, orig_korgus = pilt.size
-            if self.halltoonid_var.get():
-                pilt = pilt.convert("L")
             pilt.thumbnail((290, 295))
+            tootleja = PildiTootleja(
+                vesimark=self.vesimark_var.get().strip() or None,
+                halltoonid=self.halltoonid_var.get(),
+            )
+            pilt = tootleja.tootle_pilt(pilt)
             self.eelvaate_pilt = ImageTk.PhotoImage(pilt)
 
             self.eelvaade_label.config(image=self.eelvaate_pilt, text="")
