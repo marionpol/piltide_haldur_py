@@ -19,6 +19,10 @@ try:
 except Exception:
     pass
 
+EELVAADE_MAX_LAIUS = 290
+EELVAADE_MAX_KORGUS = 295
+VAHEMALU_MAHT = 30
+EELVAATE_VIIVITUS_MS = 200
 
 class PildihaldurGUI:
 
@@ -40,12 +44,15 @@ class PildihaldurGUI:
         self.pildi_failid = []
         self.praegune_indeks = 0
         self.eelvaate_pilt = None
+        self.eelvaate_vahemalu = {}
+        self.eelvaate_ajastus = None
 
         self._seadista_stiilid()
         self._loo_kasutajaliides()
-        self.vesimark_var.trace_add(
-            "write", lambda *_: self._kuva_praegune_pilt()
-        )
+
+        # Eelvaade uueneb alles siis, kui trükkimine on korraks peatunud
+        for muutuja in (self.vesimark_var, self.laius_var, self.korgus_var):
+            muutuja.trace_add("write", lambda *_: self._ajasta_eelvaade())
 
     def _seadista_stiilid(self):
         stiil = ttk.Style()
@@ -361,6 +368,47 @@ class PildihaldurGUI:
         olek = "normal" if self.muuda_suurust_var.get() else "disabled"
         self.laius_entry.config(state=olek)
         self.korgus_entry.config(state=olek)
+        self._kuva_praegune_pilt()
+
+    @staticmethod
+    def _loe_arv(muutuja):
+        """Tagastab positiivse täisarvu või None (vigane sisend trükkimise ajal)."""
+        try:
+            arv = int(muutuja.get())
+        except (ValueError, tk.TclError):
+            return None
+        return arv if arv > 0 else None
+
+    def _loe_eelvaate_mootmed(self):
+        """Loeb laiuse ja kõrguse väljad eelvaate jaoks ilma veateateta."""
+        if not self.muuda_suurust_var.get():
+            return None, None
+        return self._loe_arv(self.laius_var), self._loe_arv(self.korgus_var)
+
+    def _ajasta_eelvaade(self):
+        """Uuendab eelvaadet alles siis, kui trükkimine on korraks peatunud."""
+        if self.eelvaate_ajastus is not None:
+            self.root.after_cancel(self.eelvaate_ajastus)
+        self.eelvaate_ajastus = self.root.after(
+            EELVAATE_VIIVITUS_MS, self._kuva_praegune_pilt
+        )
+
+    def _lae_vaikepilt(self, tee):
+        """Tagastab (vähendatud pilt, algne laius, algne kõrgus).
+
+        Vähendatud koopia tehakse iga pildi kohta ainult üks kord ja
+        hoitakse vahemälus, nii et eelvaate uuendamine ei loe suurt
+        originaalfaili uuesti. Vahemällu mahub piiratud arv pilte.
+        """
+        if tee not in self.eelvaate_vahemalu:
+            pilt = Image.open(tee)
+            laius, korgus = pilt.size
+            pilt.thumbnail((600, 600))
+            if len(self.eelvaate_vahemalu) >= VAHEMALU_MAHT:
+                vanim = next(iter(self.eelvaate_vahemalu))
+                del self.eelvaate_vahemalu[vanim]
+            self.eelvaate_vahemalu[tee] = (pilt, laius, korgus)
+        return self.eelvaate_vahemalu[tee]
 
     def _lae_kausta_pildid(self, kaust):
         try:
@@ -369,6 +417,7 @@ class PildihaldurGUI:
                 for f in os.listdir(kaust)
                 if f.lower().endswith(PILDI_LOPUD)
             ]
+            self.eelvaate_vahemalu = {}
             self.praegune_indeks = 0
             self.loendur_silt.config(text=f"{len(self.pildi_failid)} pilti valitud")
             self._kuva_praegune_pilt()
@@ -377,6 +426,8 @@ class PildihaldurGUI:
             self.eelvaade_label.config(image="", text="Viga kausta lugemisel.")
 
     def _kuva_praegune_pilt(self):
+        self.eelvaate_ajastus = None
+
         if not self.pildi_failid:
             self.eelvaade_label.config(
                 image="", text="Kaustas ei leitud\nsobivaid pilte."
@@ -388,9 +439,24 @@ class PildihaldurGUI:
         tee = self.pildi_failid[self.praegune_indeks]
         nimi = os.path.basename(tee)
         try:
-            pilt = Image.open(tee)
-            orig_laius, orig_korgus = pilt.size
-            pilt.thumbnail((290, 295))
+            vaike_pilt, orig_laius, orig_korgus = self._lae_vaikepilt(tee)
+
+            laius, korgus = self._loe_eelvaate_mootmed()
+            uus_laius, uus_korgus = PildiTootleja(
+                laius=laius, korgus=korgus
+            ).arvuta_mootmed(orig_laius, orig_korgus)
+
+            # Sobita uus suurus eelvaate kasti (väiksemaks, mitte suuremaks)
+            skaala = min(
+                1, EELVAADE_MAX_LAIUS / uus_laius, EELVAADE_MAX_KORGUS / uus_korgus
+            )
+            pilt = vaike_pilt.resize(
+                (
+                    max(1, round(uus_laius * skaala)),
+                    max(1, round(uus_korgus * skaala)),
+                )
+            )
+
             tootleja = PildiTootleja(
                 vesimark=self.vesimark_var.get().strip() or None,
                 halltoonid=self.halltoonid_var.get(),
@@ -400,9 +466,11 @@ class PildihaldurGUI:
 
             self.eelvaade_label.config(image=self.eelvaate_pilt, text="")
             kuvatav = nimi[:20] + "..." if len(nimi) > 23 else nimi
-            self.faili_info_label.config(
-                text=f"{kuvatav} ({orig_laius}x{orig_korgus} px)"
-            )
+            if (uus_laius, uus_korgus) != (orig_laius, orig_korgus):
+                mootmed = f"{orig_laius}x{orig_korgus} → {uus_laius}x{uus_korgus} px"
+            else:
+                mootmed = f"{orig_laius}x{orig_korgus} px"
+            self.faili_info_label.config(text=f"{kuvatav}\n{mootmed}")
             self.indeks_silt.config(
                 text=f"{self.praegune_indeks + 1} / {len(self.pildi_failid)}"
             )

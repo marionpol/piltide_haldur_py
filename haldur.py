@@ -33,22 +33,27 @@ class PildiTootleja:
         self.vesimark = vesimark
         self.halltoonid = halltoonid
  
-    def muuda_mootmeid(self, pilt):
-        """Muudab pildi mõõtmed seadetes antud laiuse ja kõrguse järgi.
+    def arvuta_mootmed(self, pildi_laius, pildi_korgus):
+        """Tagastab pildi uued mõõtmed (laius, kõrgus) seadete järgi.
  
         Kui antud on ainult üks mõõde, arvutatakse teine nii, et
         proportsioon säilib. Kui antud on mõlemad, kasutatakse täpselt
-        neid väärtusi. Kui kumbagi pole, tagastatakse pilt muutmata kujul.
+        neid väärtusi. Kui kumbagi pole, jäävad mõõtmed samaks.
         """
         if self.laius and self.korgus:
-            return pilt.resize((self.laius, self.korgus))
+            return self.laius, self.korgus
         if self.laius:
-            uus_korgus = max(1, round(pilt.height * self.laius / pilt.width))
-            return pilt.resize((self.laius, uus_korgus))
+            return self.laius, max(1, round(pildi_korgus * self.laius / pildi_laius))
         if self.korgus:
-            uus_laius = max(1, round(pilt.width * self.korgus / pilt.height))
-            return pilt.resize((uus_laius, self.korgus))
-        return pilt
+            return max(1, round(pildi_laius * self.korgus / pildi_korgus)), self.korgus
+        return pildi_laius, pildi_korgus
+ 
+    def muuda_mootmeid(self, pilt):
+        """Muudab pildi mõõtmed seadete järgi (vt arvuta_mootmed)."""
+        uued_mootmed = self.arvuta_mootmed(pilt.width, pilt.height)
+        if uued_mootmed == pilt.size:
+            return pilt
+        return pilt.resize(uued_mootmed)
  
     @staticmethod
     def mustvalgeks(pilt):
@@ -58,7 +63,7 @@ class PildiTootleja:
     @staticmethod
     def _vota_font(suurus):
         """Tagastab vesimärgi fondi antud suuruses.
-
+ 
         Kasutab projekti kaustas olevat DejaVuSans.ttf faili, mis toetab
         täpitähti. Kui faili pole, kasutatakse Pillow vaikefonti.
         """
@@ -87,7 +92,7 @@ class PildiTootleja:
         teksti_laius = kast[2] - kast[0]
         teksti_korgus = kast[3] - kast[1]
         veeris = max(8, alus.width // 50)
-
+ 
         x = max(0, alus.width - teksti_laius - veeris) - kast[0]
         y = max(0, alus.height - teksti_korgus - veeris) - kast[1]
         joonis.text(
@@ -98,7 +103,7 @@ class PildiTootleja:
             stroke_width=kontuur,
             stroke_fill=(0, 0, 0, 200),
         )
-
+ 
         tulemus = Image.alpha_composite(alus, kiht)
         if algne_rezhiim in ("RGB", "L"):
             return tulemus.convert(algne_rezhiim)
