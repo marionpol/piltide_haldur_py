@@ -1,9 +1,9 @@
 """
 Projekti teema: Bulk Image Resizer & Editor (Piltide haldur)
 Autorid: Loora Maria Pavlov ja Marion Poljakov
-Kirjeldus: Programmi graafiline kasutajaliides (Tkinter), mis võimaldab
-           kasutajal valida piltide kausta, lapata pilte eelvaates ja rakendada
-           hulgitöötlust (suurus, vesimärk, mustvalge filter).
+Kirjeldus: Graafiline aken (Tkinter), kus kasutaja saab valida oma
+           piltide kausta, pilte eelvaates sirvida ning need korraga
+           väiksemaks teha, mustvalgeks muuta või vesimärgi lisada.
 Kasutatud allikad: Python Tkinter dokumentatsioon, Pillow (PIL) dokumentatsioon.
 """
 
