@@ -117,7 +117,7 @@ Versioon peab olema 8.6 või uuem.
 - mõõtmete muutmine võib pilti ka suurendada;
 - alamkaustu ei töödelda.
 
-## Plaanis
+## Tuleviku plaanid
 
 1. Kärpimine
 2. Uued failiformaadid?

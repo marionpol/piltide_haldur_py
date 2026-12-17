@@ -1,6 +1,5 @@
 """Hulgipiltide haldur (beeta): pildi töötlemise moodul (OOP-versioon).
  
-Tähtaeg: 2026-11-11
 Projekti teema: kausta piltide hulgitöötlus (mõõtmete muutmine,
 mustvalgeks tegemine ja vesimärgi lisamine).
 Autorid: Marion Poljakov, Loora Maria Pavlov
@@ -78,7 +77,7 @@ class PildiTootleja:
         Fondi suurus sõltub pildi laiusest. Tagastab uue pildi samas
         värvirežiimis (RGB või L), muud režiimid jäävad RGBA-ks.
         """
-        algne_rezhiim = pilt.mode
+        algne = pilt.mode
         alus = pilt.convert("RGBA")
         kiht = Image.new("RGBA", alus.size, (255, 255, 255, 0))
         joonis = ImageDraw.Draw(kiht)
@@ -105,8 +104,8 @@ class PildiTootleja:
         )
  
         tulemus = Image.alpha_composite(alus, kiht)
-        if algne_rezhiim in ("RGB", "L"):
-            return tulemus.convert(algne_rezhiim)
+        if algne in ("RGB", "L"):
+            return tulemus.convert(algne)
         return tulemus
  
     def tootle_pilt(self, pilt):
