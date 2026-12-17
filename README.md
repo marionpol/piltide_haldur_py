@@ -15,7 +15,7 @@ Tkinteri graafilist kasutajaliidest. Hetkel on beeta versioon.
 - soovi korral teeb pildid mustvalgeks (märkeruut aknas);
 - **näitab eelvaadet**: sisendkausta pilte saab sirvida nuppudega
   "Eelmine" ja "Järgmine", eelvaates on näha mõõtmete muutus
-  (nt `4000x3000 → 800x600 px`), vesimärk ja mustvalge;
+  (nt `4000x3000 → 800x600 px`), vesimärk ja mustvalge pilt;
 - salvestab töödeldud pildid väljundkausta samade failinimedega,
   originaale ei muudeta;
 - ei lase valida sisend- ja väljundkausta samaks, et originaalid üle ei
@@ -46,7 +46,7 @@ macOS / Linux:
 ```bash
 python3 -m venv venv
 source venv/bin/activate
-python -m pip install -r teegid.txt
+python3 -m pip install -r teegid.txt
 ```
 
 Windows (PowerShell):
@@ -91,9 +91,9 @@ python3 vaade.py
    pakutakse automaatselt selle alamkausta `toodeldud`, soovi korral saab seda
    muuta.
 2. Sirvi eelvaates pilte ja kohanda seadeid: laius, kõrgus, vesimärgi tekst,
-   halltoonid. Eelvaade uueneb kohe.
+   halltoonid. Eelvaade uueneb kohe kui tippimine on lõpetatud.
 3. Vajuta **Töötle pildid**.
-4. Töödeldud pildid ilmuvad väljundkausta.
+4. Töödeldud pildid ilmuvad väljundkausta (kui pole kausta muudetud siis vaike valikuks on sama kaust, kus algselt pildid olid, aga tekib lihtsalt alam kaust `töödeldud`).
 
 ### Ainult halduri testimine
 
@@ -120,8 +120,9 @@ Versioon peab olema 8.6 või uuem.
 ## Tuleviku plaanid
 
 1. Kärpimine
-2. Uued failiformaadid?
-3. Veel midagi huvitavat?
+2. Alamkaustade töötlemine
+3. Uued failiformaadid ja/või zip failide kasutus
+4. Veel midagi huvitavat?
 
 ## Test_pildid kaust
 Kasutusel on pildid www.unsplash.com leheküljelt, kust on võimalik kasutada tasuta pilte, mis ei nõua litsentse.
